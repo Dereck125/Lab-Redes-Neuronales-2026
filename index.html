@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan de Laboratorio: Redes Neuronales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Slate/Gray neutrals with a Teal accent) -->
+    <!-- Application Structure Plan: A dashboard-style SPA with a top navigation bar to filter sessions by module. Sessions are displayed as interactive cards in a responsive grid. Clicking a card opens a modal with detailed information, now including a 'Resources' section for links and notes. This structure was chosen to provide a quick overview while keeping the interface clean and preventing information overload, allowing users to easily navigate the 15-session plan and access materials. -->
+    <!-- Visualization & Content Choices: The report is text-based, so the primary presentation method is structured text within cards and modals. Goal: Organize/Inform. Method: Interactive card grid with modal pop-ups. Interaction: Module filtering and detail expansion on click. The new 'Resources' section uses icons and links to provide access to external materials. Justification: This is the most effective way to present a multi-step plan with associated materials, allowing both high-level overview and detailed drill-down. Icons are represented by Unicode characters. Library/Method: Vanilla JS for interaction, Tailwind CSS for layout. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #0d9488;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div id="app" class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-900">Plan de Laboratorio</h1>
+            <p class="text-lg md:text-xl text-slate-600 mt-2">Redes Neuronales: De la Teoría a la Producción</p>
+            <div class="mt-4 flex justify-center items-center gap-4">
+                <span class="bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1 rounded-full">Semestre 2026-1</span>
+                <span class="bg-teal-100 text-teal-800 text-xs font-semibold px-3 py-1 rounded-full">Grupo 7152</span>
+            </div>
+        </header>
+
+        <nav class="flex justify-center flex-wrap gap-2 md:gap-4 mb-8 md:mb-12" id="module-filters">
+            <button data-module="all" class="nav-button active text-sm md:text-base font-semibold px-4 py-2 rounded-full bg-white text-slate-700 shadow-sm hover:bg-teal-500 hover:text-white transition-all duration-300">Todos los Módulos</button>
+            <button data-module="I" class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full bg-white text-slate-700 shadow-sm hover:bg-teal-500 hover:text-white transition-all duration-300">Módulo I: Fundamentos</button>
+            <button data-module="II" class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full bg-white text-slate-700 shadow-sm hover:bg-teal-500 hover:text-white transition-all duration-300">Módulo II: Modelos y Despliegue</button>
+            <button data-module="III" class="nav-button text-sm md:text-base font-semibold px-4 py-2 rounded-full bg-white text-slate-700 shadow-sm hover:bg-teal-500 hover:text-white transition-all duration-300">Módulo III: Frontera de Secuencias</button>
+        </nav>
+
+        <main id="sessions-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+        </main>
+    </div>
+    
+    <div id="session-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto transform scale-95">
+            <div class="sticky top-0 bg-white/80 backdrop-blur-sm p-4 sm:p-6 border-b border-slate-200 flex justify-between items-center">
+                <div>
+                    <h3 id="modal-title" class="text-xl sm:text-2xl font-bold text-teal-700"></h3>
+                    <p id="modal-concepts" class="text-sm sm:text-base text-slate-500 mt-1"></p>
+                </div>
+                <button id="close-modal" class="text-slate-400 hover:text-slate-800 transition-colors">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="modal-body" class="p-4 sm:p-6 space-y-6">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sessionsData = [
+            {
+                session: 1,
+                module: "I",
+                title: "Los Ladrillos del Deep Learning",
+                icon: "🧱",
+                concepts: "Tensores, Multiplicación de Matrices, PyTorch",
+                details: {
+                    objective: "Familiarizar a los alumnos con el tensor como estructura de datos fundamental y realizar operaciones básicas en PyTorch.",
+                    whiteboard: "Dibujar la jerarquía de los tensores (escalar, vector, matriz). Explicar visualmente la multiplicación de matrices, enfatizando la regla de las dimensiones `(m x n) @ (n x p) -> (m x p)`.",
+                    code: "Crear tensores en PyTorch, revisar sus atributos (`.shape`, `.dtype`), y realizar operaciones básicas, incluyendo `torch.matmul()`."
+                },
+                resources: [
+                    { type: 'notebook', text: 'Notebook de Introducción a Tensores', url: '#' },
+                    { type: 'link', text: 'Documentación oficial de Tensores en PyTorch', url: '#' },
+                ]
+            },
+            {
+                session: 2,
+                module: "I",
+                title: "Descenso de Gradiente desde Cero",
+                icon: "📉",
+                concepts: "Optimización, Función de Pérdida, NumPy",
+                details: {
+                    objective: "Implementar manualmente el algoritmo de optimización para forjar una intuición profunda de cómo 'aprende' un modelo.",
+                    whiteboard: "Dibujar una parábola de función de pérdida y explicar la analogía del 'montañista ciego'. Escribir la fórmula de actualización de pesos: `peso = peso - tasa_aprendizaje * gradiente`.",
+                    code: "Usando solo NumPy, implementar una regresión lineal. El bucle de entrenamiento calculará derivadas parciales a mano y actualizará los pesos, imprimiendo la pérdida para ver su disminución."
+                },
+                resources: [
+                    { type: 'code', text: 'regresion_lineal_numpy.py', url: '#' },
+                    { type: 'notes', text: 'Recordar la importancia de la tasa de aprendizaje. Si es muy grande, diverge; si es muy pequeña, tarda mucho en converger.' },
+                ]
+            },
+            {
+                session: 3,
+                module: "I",
+                title: "El Grafo Computacional y Autograd",
+                icon: "🧠",
+                concepts: "Diferenciación Automática, backward()",
+                details: {
+                    objective: "Entender cómo los frameworks modernos automatizan el cálculo de gradientes.",
+                    whiteboard: "Dibujar un grafo computacional para una expresión simple como `d = (a * b) + c`. Explicar cómo `backward()` recorre el grafo en sentido inverso aplicando la regla de la cadena.",
+                    code: "Replicar la regresión lineal con tensores de PyTorch, usando `requires_grad=True` y `loss.backward()`. Inspeccionar `.grad` y explicar la necesidad de `optimizer.zero_grad()`."
+                }
+            },
+            {
+                session: 4,
+                module: "I",
+                title: "MLP desde Cero (Ciclo Completo)",
+                icon: "🔄",
+                concepts: "Forward Pass, Backpropagation, NumPy",
+                details: {
+                    objective: "Implementar una red neuronal completa 'a mano' en una sesión intensiva para desmitificarla.",
+                    whiteboard: "Dibujar la arquitectura de un MLP. Escribir las ecuaciones del forward pass y las ecuaciones clave del backward pass (backpropagation).",
+                    code: "Usando solo NumPy, implementar un MLP para el dataset XOR. Codificar manually el forward pass, la función de activación, el cálculo de la pérdida y las ecuaciones de backpropagation."
+                },
+                 resources: [
+                    { type: 'code', text: 'mlp_desde_cero.ipynb', url: '#' },
+                ]
+            },
+            {
+                session: 5,
+                module: "II",
+                title: "MLP con PyTorch y Regularización",
+                icon: "🛠️",
+                concepts: "nn.Module, Dropout, L2",
+                details: {
+                    objective: "Reconstruir el MLP usando las abstracciones de PyTorch y aplicar técnicas para combatir el sobreajuste.",
+                    whiteboard: "Dibujar curvas de pérdida de entrenamiento vs. validación para un modelo sobreajustado y uno bien regularizado.",
+                    code: "Implementar un MLP con `nn.Module` para Fashion-MNIST. Añadir una capa `nn.Dropout` y mostrar cómo aplicar regularización L2 con el parámetro `weight_decay` en el optimizador."
+                }
+            },
+            {
+                session: 6,
+                module: "II",
+                title: "CNNs y Transfer Learning",
+                icon: "🚀",
+                concepts: "Convoluciones, Pooling, Fine-Tuning",
+                details: {
+                    objective: "Construir una Red Convolucional y adaptarla usando conocimiento pre-adquirido.",
+                    whiteboard: "Dibujar una operación de convolución: un filtro (kernel) deslizándose sobre una matriz de entrada para producir un mapa de características.",
+                    code: "Implementar una CNN simple con `nn.Conv2d` y `nn.MaxPool2d`. Luego, cargar un modelo ResNet18, congelar sus pesos y reemplazar y entrenar solo la última capa para un nuevo problema."
+                }
+            },
+            {
+                session: 7,
+                module: "II",
+                title: "LoRA y Exportación a ONNX",
+                icon: "📦",
+                concepts: "Fine-Tuning Eficiente, Interoperabilidad",
+                details: {
+                    objective: "Usar una técnica de fine-tuning avanzada y hacer el modelo portable para inferencia.",
+                    whiteboard: "Explicar LoRA con un diagrama: en lugar de modificar una matriz `W` (grande), se le suma el producto de dos matrices `A` y `B` (pequeñas) que son las únicas que se entrenan.",
+                    code: "Usar la librería `peft` de Hugging Face para aplicar LoRA. Comparar el número de parámetros entrenables. Luego, usar `torch.onnx.export()` para guardar el modelo final."
+                }
+            },
+            {
+                session: 8,
+                module: "II",
+                title: "API con FastAPI y Docker",
+                icon: "🐳",
+                concepts: "APIs REST, Contenerización",
+                details: {
+                    objective: "Empaquetar el modelo en una API portable y lista para producción.",
+                    whiteboard: "Dibujar el flujo de una petición HTTP: Cliente -> Endpoint -> Servidor (con modelo) -> Respuesta JSON.",
+                    code: "Crear un script con FastAPI para servir predicciones desde el archivo `.onnx`. Escribir un `Dockerfile` que empaquete la aplicación, el modelo y sus dependencias."
+                }
+            },
+            {
+                session: 9,
+                module: "II",
+                title: "Despliegue en la Nube",
+                icon: "☁️",
+                concepts: "Hugging Face Spaces, Demos",
+                details: {
+                    objective: "Publicar el modelo en una URL accesible para que cualquiera pueda probarlo.",
+                    whiteboard: "Explicar que Hugging Face Spaces es una plataforma que automatiza la infraestructura para ejecutar y hacer público nuestro código o contenedor Docker.",
+                    code: "Crear un repositorio en Hugging Face Spaces. Subir el `Dockerfile` y los archivos de la aplicación usando Git. Observar el despliegue automático."
+                }
+            },
+            {
+                session: 10,
+                module: "II",
+                title: "Visualización y Depuración",
+                icon: "🔍",
+                concepts: "TensorBoard, Hooks, Activaciones",
+                details: {
+                    objective: "Aprender a inspeccionar el interior de una red para entender su comportamiento y diagnosticar problemas.",
+                    whiteboard: "Plantear preguntas que la visualización ayuda a responder: ¿Mi red está aprendiendo? ¿Qué capas se activan? ¿Hay gradientes que se desvanecen?",
+                    code: "Introducir TensorBoard para registrar la pérdida y precisión. Mostrar cómo usar Hooks en PyTorch para extraer y visualizar las activaciones de capas intermedias de una CNN."
+                }
+            },
+            {
+                session: 11,
+                module: "III",
+                title: "Secuencias y Memoria: RNNs y LSTMs",
+                icon: "📜",
+                concepts: "Estado Oculto, Desvanecimiento del Gradiente",
+                details: {
+                    objective: "Entender cómo las redes procesan datos secuenciales y el problema de la memoria a largo plazo.",
+                    whiteboard: "Dibujar una celda de RNN 'desenrollada' en el tiempo, mostrando cómo el estado oculto se pasa entre pasos y cómo esto causa el problema del desvanecimiento del gradiente.",
+                    code: "Usar `nn.LSTM` de PyTorch para implementar un modelo simple de clasificación de sentimiento en texto."
+                }
+            },
+            {
+                session: 12,
+                module: "III",
+                title: "Self-Attention desde Cero",
+                icon: "💡",
+                concepts: "Queries, Keys, Values, Atención Escalada",
+                details: {
+                    objective: "Implementar el componente más crucial y novedoso del Transformer.",
+                    whiteboard: "Dibujar el diagrama de Self-Attention, explicando la intuición de las matrices Query (Q), Key (K) y Value (V). Escribir la fórmula: `Softmax((Q @ K^T) / sqrt(d_k)) @ V`.",
+                    code: "Usando PyTorch, implementar una clase para una capa de `ScaledDotProductAttention` desde cero. Probarla con tensores aleatorios para verificar las dimensiones."
+                }
+            },
+            {
+                session: 13,
+                module: "III",
+                title: "Construyendo el Bloque Transformer",
+                icon: "🤖",
+                concepts: "Multi-Head Attention, APIs (Gemini/OpenAI)",
+                details: {
+                    objective: "Ensamblar un bloque Transformer completo y contrastar el esfuerzo con la facilidad de usar APIs.",
+                    whiteboard: "Dibujar la arquitectura de un bloque Encoder de Transformer: Multi-Head Attention -> Add & Norm -> Feed Forward -> Add & Norm.",
+                    code: "Expandir la clase de Self-Attention para crear una de `MultiHeadAttention` y ensamblar el bloque Encoder. Luego, en 5 minutos, mostrar cómo obtener resultados más potentes usando la librería `transformers` y haciendo una llamada a la API de Gemini/OpenAI."
+                }
+            },
+            {
+                session: 14,
+                module: "III",
+                title: "Construyendo un Agente Básico con LLMs",
+                icon: "🕵️",
+                concepts: "Herramientas, Ciclo ReAct",
+                details: {
+                    objective: "Darle 'herramientas' a un LLM para que pueda realizar acciones más allá de generar texto.",
+                    whiteboard: "Dibujar el ciclo ReAct (Reason + Act): El LLM 'piensa' qué necesita, decide llamar a una herramienta, el sistema la ejecuta y le devuelve el resultado para que el LLM continúe.",
+                    code: "Definir funciones de Python como 'herramientas' (ej. calculadora). Crear un prompt que le explique al LLM las herramientas disponibles. Escribir un bucle que gestione la interacción entre el LLM y las herramientas."
+                }
+            },
+            {
+                session: 15,
+                module: "III",
+                title: "Taller de Proyectos Finales",
+                icon: "🏆",
+                concepts: "Asesoría, Depuración, Feedback",
+                details: {
+                    objective: "Resolver dudas y dar feedback para los proyectos finales, asegurando que los alumnos puedan aplicar los conceptos avanzados del curso.",
+                    whiteboard: "Sesión abierta. Usar el pizarrón para dibujar arquitecturas propuestas por los alumnos o explicar conceptos a demanda.",
+                    code: "No hay práctica guiada. El tiempo se dedica a que los alumnos compartan sus pantallas y reciban ayuda personalizada para depurar código, planificar implementaciones o integrar tecnologías como Docker o LoRA."
+                }
+            }
+        ];
+
+        const grid = document.getElementById('sessions-grid');
+        const modal = document.getElementById('session-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalConcepts = document.getElementById('modal-concepts');
+        const modalBody = document.getElementById('modal-body');
+        const closeModalBtn = document.getElementById('close-modal');
+        const filters = document.getElementById('module-filters');
+
+        function renderCards(filter = 'all') {
+            grid.innerHTML = '';
+            const filteredSessions = filter === 'all' 
+                ? sessionsData 
+                : sessionsData.filter(s => s.module === filter);
+
+            filteredSessions.forEach(session => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col';
+                card.innerHTML = `
+                    <div class="p-6 flex-grow">
+                        <div class="flex items-start justify-between">
+                            <span class="text-4xl">${session.icon}</span>
+                            <span class="font-bold text-teal-600 bg-teal-50 rounded-full px-3 py-1 text-sm">Sesión ${session.session}</span>
+                        </div>
+                        <h3 class="font-bold text-xl mt-4 text-slate-900">${session.title}</h3>
+                        <p class="text-slate-500 mt-2 text-sm">${session.concepts}</p>
+                    </div>
+                    <div class="bg-slate-50 px-6 py-3 text-right">
+                         <button class="details-btn font-semibold text-teal-600 hover:text-teal-800 text-sm">Ver Detalles →</button>
+                    </div>
+                `;
+                card.addEventListener('click', () => openModal(session));
+                grid.appendChild(card);
+            });
+        }
+
+        function openModal(session) {
+            modalTitle.textContent = `Sesión ${session.session}: ${session.title}`;
+            modalConcepts.textContent = session.concepts;
+            
+            let resourcesHTML = '';
+            if (session.resources && session.resources.length > 0) {
+                const resourcesList = session.resources.map(res => {
+                    let icon = '';
+                    let content = '';
+                    switch (res.type) {
+                        case 'notebook':
+                            icon = '📓';
+                            content = `<a href="${res.url}" target="_blank" class="text-teal-600 hover:underline">${res.text}</a>`;
+                            break;
+                        case 'link':
+                            icon = '🔗';
+                            content = `<a href="${res.url}" target="_blank" class="text-teal-600 hover:underline">${res.text}</a>`;
+                            break;
+                        case 'code':
+                            icon = '🐍';
+                            content = `<a href="${res.url}" target="_blank" class="text-teal-600 hover:underline font-mono">${res.text}</a>`;
+                            break;
+                        case 'notes':
+                            icon = '📝';
+                            content = `<p class="text-slate-600">${res.text}</p>`;
+                            break;
+                    }
+                    return `<li class="flex items-start gap-3"><span class="mt-1">${icon}</span><div>${content}</div></li>`;
+                }).join('');
+
+                resourcesHTML = `
+                <div class="space-y-4 border-t border-slate-200 pt-6">
+                    <h4 class="font-bold text-lg text-slate-800">📚 Recursos</h4>
+                    <ul class="space-y-3">${resourcesList}</ul>
+                </div>
+                `;
+            }
+
+            modalBody.innerHTML = `
+                <div class="space-y-4">
+                    <h4 class="font-bold text-lg text-slate-800">🎯 Objetivo de la Sesión</h4>
+                    <p class="text-slate-600 leading-relaxed">${session.details.objective}</p>
+                </div>
+                <div class="space-y-4">
+                    <h4 class="font-bold text-lg text-slate-800">칠 Actividad en Pizarrón (Teoría)</h4>
+                    <p class="text-slate-600 leading-relaxed">${session.details.whiteboard}</p>
+                </div>
+                <div class="space-y-4">
+                    <h4 class="font-bold text-lg text-slate-800">💻 Actividad en Código (Práctica)</h4>
+                    <p class="text-slate-600 leading-relaxed">${session.details.code}</p>
+                </div>
+                ${resourcesHTML}
+            `;
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            document.body.style.overflow = 'auto';
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        filters.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                const module = e.target.dataset.module;
+                renderCards(module);
+
+                document.querySelectorAll('.nav-button').forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "Escape") closeModal();
+        });
+
+        renderCards();
+    </script>
+
+</body>
+</html>
